@@ -43,7 +43,9 @@ test("buy and cart actions align in one responsive grid", () => {
 
   assert.match(detail, /mt-8 grid grid-cols-1 items-start gap-3 sm:grid-cols-2/);
   assert.match(buy, /<div className="w-full">/);
+  assert.match(buy, /className="btn h-10 w-full"/);
   assert.doesNotMatch(buy, /className="mt-8"/);
   assert.match(cartControls, /<div className="w-full space-y-2">/);
+  assert.match(cartControls, /className="btn-ghost h-10 w-full"/);
   assert.doesNotMatch(cartControls, /className="mt-3 space-y-2"/);
 });

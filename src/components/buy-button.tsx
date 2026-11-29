@@ -18,7 +18,7 @@ export function BuyButton({ productId }: { productId: string }) {
   }
   return (
     <div className="w-full">
-      <button className="btn w-full" onClick={buy} disabled={loading}>
+      <button className="btn h-10 w-full" onClick={buy} disabled={loading}>
         {loading ? "Processing…" : "Buy with credits"}
       </button>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}

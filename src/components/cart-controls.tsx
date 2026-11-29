@@ -26,7 +26,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
   return (
     <div className="w-full space-y-2">
-      <button className="btn-ghost w-full" type="button" onClick={() => void add()} disabled={busy}>
+      <button className="btn-ghost h-10 w-full" type="button" onClick={() => void add()} disabled={busy}>
         {busy ? "Adding…" : "Add to cart"}
       </button>
       {message && (
