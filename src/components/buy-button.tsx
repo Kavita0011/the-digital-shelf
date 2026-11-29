@@ -17,7 +17,7 @@ export function BuyButton({ productId }: { productId: string }) {
     } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }
   return (
-    <div className="mt-8">
+    <div className="w-full">
       <button className="btn w-full" onClick={buy} disabled={loading}>
         {loading ? "Processing…" : "Buy with credits"}
       </button>

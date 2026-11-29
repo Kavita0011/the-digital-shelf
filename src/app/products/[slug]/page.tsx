@@ -80,7 +80,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
         </div>
 
         <div className="prose mt-8 whitespace-pre-wrap text-sm text-slate-700">{product.description}</div>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           <BuyButton productId={product.id} />
           <AddToCartButton productId={product.id} />
         </div>

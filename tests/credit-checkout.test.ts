@@ -35,3 +35,15 @@ test("seller form and buyer pages display prices in credits", () => {
   assert.match(productDetail, /\{Number\(product\.price\)\} credits/);
   assert.match(cart, /Total: \{total\} credits/);
 });
+
+test("buy and cart actions align in one responsive grid", () => {
+  const detail = read("src/app/products/[slug]/page.tsx");
+  const buy = read("src/components/buy-button.tsx");
+  const cartControls = read("src/components/cart-controls.tsx");
+
+  assert.match(detail, /mt-8 grid grid-cols-1 items-start gap-3 sm:grid-cols-2/);
+  assert.match(buy, /<div className="w-full">/);
+  assert.doesNotMatch(buy, /className="mt-8"/);
+  assert.match(cartControls, /<div className="w-full space-y-2">/);
+  assert.doesNotMatch(cartControls, /className="mt-3 space-y-2"/);
+});
