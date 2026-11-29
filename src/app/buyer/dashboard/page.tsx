@@ -14,23 +14,84 @@ interface BuyerOrder {
   products: { title: string; slug: string; content_type: string | null; file_format: string | null } | null;
 }
 
+interface BuyerCartItem {
+  product_id: string;
+  products: { title: string; slug: string; price: number; status: string } | null;
+}
+
+function cartProduct(value: unknown): BuyerCartItem["products"] {
+  if (Array.isArray(value)) return (value[0] as BuyerCartItem["products"]) ?? null;
+  return (value as BuyerCartItem["products"]) ?? null;
+}
+
 export default async function BuyerDashboard() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const db = getSupabaseAdmin();
-  const [orders, wallet] = await Promise.all([
+  const [orders, wallet, cart] = await Promise.all([
     db.from("orders")
       .select("id,order_number,total_paid,payment_status,created_at,products(title,slug,content_type,file_format)")
       .eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(20),
     db.from("credit_wallets").select("balance,pending_balance").eq("user_id", user.id).single(),
+    db.from("carts")
+      .select("product_id,products(title,slug,price,status)")
+      .eq("user_id", user.id).order("added_at", { ascending: false }),
   ]);
   const rows = (orders.data ?? []) as unknown as BuyerOrder[];
   const ownedProducts = rows.filter((o) => o.payment_status === "paid" && o.products);
+  const cartRows = ((cart.data ?? []) as unknown as BuyerCartItem[]).map((item) => ({
+    productId: item.product_id,
+    product: cartProduct(item.products),
+  }));
+  const cartTotal = cartRows
+    .filter((item) => item.product?.status === "approved")
+    .reduce((sum, item) => sum + Number(item.product?.price ?? 0), 0);
 
   return (
     <>
       <h1 className="text-2xl font-bold">Welcome, {user.fullName ?? user.email}</h1>
       <p className="mt-1 text-sm text-slate-500">Your purchased products are front and center. Seller and account details stay out of the way.</p>
+
+      <section className="mt-6" aria-label="Cart preview">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold">Your cart</h2>
+          <Link className="text-sm font-semibold text-brand-600" href="/cart">Open cart →</Link>
+        </div>
+        <div className="card p-5">
+          {cartRows.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-500">Your cart is empty. Add products from the shelf and they will show up here.</p>
+              <Link className="btn" href="/products">Browse products</Link>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y">
+                {cartRows.slice(0, 4).map((item) => (
+                  <li className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm" key={item.productId}>
+                    <span className="font-medium">
+                      {item.product ? (
+                        <Link className="hover:text-brand-600" href={`/products/${item.product.slug}`}>{item.product.title}</Link>
+                      ) : "Unavailable product"}
+                      {item.product?.status !== "approved" && (
+                        <span className="ml-2 text-xs text-amber-700">Unavailable</span>
+                      )}
+                    </span>
+                    <span className="text-slate-500">
+                      {item.product?.status === "approved" ? `${Number(item.product.price)} credits` : "Removed"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                <p className="text-sm text-slate-500">
+                  {cartRows.length} saved {cartRows.length === 1 ? "item" : "items"} · {cartTotal} credits ready to check out
+                </p>
+                <Link className="btn" href="/cart">View cart</Link>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
 
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between">

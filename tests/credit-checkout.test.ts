@@ -36,15 +36,19 @@ test("seller form and buyer pages display prices in credits", () => {
   assert.match(cart, /Total: \{total\} credits/);
 });
 
-test("cart is visible in desktop, mobile and buyer navigation", () => {
+test("cart is visible in desktop, mobile, buyer navigation and the dashboard", () => {
   const layout = read("src/app/layout.tsx");
   const mobile = read("src/components/mobile-nav.tsx");
-  const dashboard = read("src/components/dashboard-nav.tsx");
+  const dashboardNav = read("src/components/dashboard-nav.tsx");
+  const dashboard = read("src/app/buyer/dashboard/page.tsx");
 
   for (const source of [layout, mobile]) {
     assert.ok(source.includes('{ href: "/cart", label: "Cart" }'));
   }
-  assert.ok(dashboard.includes('["/cart", "Cart"]'));
+  assert.ok(dashboardNav.includes('["/cart", "Cart"]'));
+  assert.match(dashboard, /aria-label="Cart preview"/);
+  assert.match(dashboard, /href="\/cart"/);
+  assert.match(dashboard, /cartRows\.slice\(0, 4\)/);
 });
 
 test("product detail is a clean showcase with a hero, purchase panel and tidy sections", () => {
