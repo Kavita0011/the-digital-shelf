@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildIlikeFilter } from "../src/lib/search";
+import { buildIlikeFilter, sanitizeSearchTerm } from "../src/lib/search";
 import { enumParam, parseSlugParam, parseTokenParam, parseUuidParam, patternParam } from "../src/lib/query";
 
 const root = process.cwd();
@@ -44,6 +44,8 @@ test("search filter never emits group syntax or extra conditions", () => {
     assert.ok(!filter.includes("("), filter);
     assert.ok(!filter.includes(")"), filter);
     assert.equal(filter.split(",").length, 2, filter);
+    assert.ok(!/[^\p{L}\p{N}\s._,%]/u.test(filter), filter);
+    assert.ok(!/[='\\()%,]/u.test(sanitizeSearchTerm(payload)), payload);
   }
 });
 

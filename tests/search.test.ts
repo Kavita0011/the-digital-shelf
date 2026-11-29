@@ -12,7 +12,13 @@ test("sanitizeSearchTerm strips control characters and null bytes", () => {
   const safe = sanitizeSearchTerm("bad\0name\nor(id.gt.0)\tend");
   assert.ok(!/[\u0000-\u001F\u007F]/.test(safe));
   assert.ok(!safe.includes("("));
-  assert.equal(safe, "bad name or id.gt.0 end");
+  assert.equal(safe, "bad name or id gt 0 end");
+});
+
+test("sanitizeSearchTerm removes SQL punctuation that can break PostgREST filters", () => {
+  const safe = sanitizeSearchTerm("' OR 1=1 --");
+  assert.equal(safe, "OR 1 1");
+  assert.ok(!/[^\p{L}\p{N}\s]/u.test(safe));
 });
 
 test("sanitizeSearchTerm trims and truncates to a bounded length", () => {
@@ -24,7 +30,7 @@ test("buildIlikeFilter cannot inject an additional filter condition", () => {
   const injected = "widget,or(id.gt.0)";
   const filter = buildIlikeFilter(injected, "title", "short_description");
   // A single comma separator plus two ilike clauses, and no group syntax.
-  assert.equal(filter, "title.ilike.%widget or id.gt.0%,short_description.ilike.%widget or id.gt.0%");
+  assert.equal(filter, "title.ilike.%widget or id gt 0%,short_description.ilike.%widget or id gt 0%");
   assert.ok(!filter.includes(",or("));
   assert.ok(!filter.includes("("));
 });
