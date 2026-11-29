@@ -55,6 +55,7 @@ test("notification API supports a lightweight summary, views, filters and paging
   assert.match(source, /query\.is\("archived_at", null\)/);
   assert.match(source, /filters\.type\) query = query\.eq\("type", filters\.type\)/);
   assert.match(source, /range\(filters\.offset, filters\.offset \+ filters\.limit - 1\)/);
+  assert.match(source, /if \(filters\.offset >= total\)/);
   assert.match(source, /hasMore: filters\.offset \+ rows\.length < total/);
   assert.match(source, /if \(body\.archived === true\) patch\.archived_at = new Date\(\)\.toISOString\(\)/);
   assert.match(source, /if \(body\.archived === false\) patch\.archived_at = null/);

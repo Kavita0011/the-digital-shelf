@@ -61,32 +61,53 @@ function readFilters(params: URLSearchParams): NotificationFilters {
 /** Notifications are always scoped to the signed-in user, never to a supplied id. */
 async function loadNotifications(userId: string, filters: NotificationFilters): Promise<NotificationList> {
   const db = getSupabaseAdmin();
-  let query = db.from("notifications")
-    .select(NOTIFICATION_COLUMNS, { count: "exact" })
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .range(filters.offset, filters.offset + filters.limit - 1);
 
-  if (filters.view === "archive") {
-    query = query.not("archived_at", "is", null);
-  } else {
-    query = query.is("archived_at", null);
-    if (filters.view === "unread") query = query.is("read_at", null);
+  function scopedQuery(columns: string, options?: { count?: "exact"; head?: boolean }) {
+    let query = db.from("notifications")
+      .select(columns, options)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (filters.view === "archive") {
+      query = query.not("archived_at", "is", null);
+    } else {
+      query = query.is("archived_at", null);
+      if (filters.view === "unread") query = query.is("read_at", null);
+    }
+    if (filters.type) query = query.eq("type", filters.type);
+    return query;
   }
-  if (filters.type) query = query.eq("type", filters.type);
 
-  const unread = await db.from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .is("archived_at", null)
-    .is("read_at", null);
+  // Count before paging: PostgREST rejects a range that starts past the end
+  // of a result set, and an empty later page must still be a valid page.
+  const [unread, countResult] = await Promise.all([
+    db.from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .is("archived_at", null)
+      .is("read_at", null),
+    scopedQuery("id", { count: "exact", head: true }),
+  ]);
   if (unread.error) throw unread.error;
+  if (countResult.error) throw countResult.error;
 
-  const list = await query;
+  const total = countResult.count ?? 0;
+  if (filters.offset >= total) {
+    return {
+      notifications: [],
+      unreadCount: unread.count ?? 0,
+      total,
+      offset: filters.offset,
+      limit: filters.limit,
+      hasMore: false,
+    };
+  }
+
+  const list = await scopedQuery(NOTIFICATION_COLUMNS)
+    .range(filters.offset, filters.offset + filters.limit - 1);
   if (list.error) throw list.error;
 
-  const rows = (list.data ?? []) as Notification[];
-  const total = list.count ?? 0;
+  const rows = (list.data ?? []) as unknown as Notification[];
   return {
     notifications: rows,
     unreadCount: unread.count ?? 0,
