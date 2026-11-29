@@ -9,10 +9,15 @@ import { canSellerEdit } from "@/lib/product-workflow";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/** Same normalization as the create endpoint, so edits cannot create a title twin. */
+function normalizeTitle(title: string) {
+  return title.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 async function assertOwnership(userId: string, productId: string) {
   const db = getSupabaseAdmin();
   const { data: seller } = await db.from("seller_profiles").select("id").eq("user_id", userId).single();
-  const { data: product } = await db.from("products").select("id,status,seller_id,file_id").eq("id", productId).single();
+  const { data: product } = await db.from("products").select("id,title,status,seller_id,file_id").eq("id", productId).single();
   if (!product) throw new HttpError(404, "Product not found", "not_found");
   if (!seller || product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
   return product;
@@ -36,7 +41,23 @@ export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
   }
 
   const body = productDraftSchema.parse(normaliseBody(await req.json()));
-  const { data, error } = await getSupabaseAdmin().from("products").update({
+  const db = getSupabaseAdmin();
+
+  // Editing must update this product only. If the seller changes its title to
+  // one they already use, stop them instead of creating a second listing.
+  if (normalizeTitle(body.title) !== normalizeTitle(String(product.title ?? ""))) {
+    const { data: others, error: duplicateError } = await db.from("products")
+      .select("id,title")
+      .eq("seller_id", product.seller_id)
+      .neq("id", id)
+      .neq("status", "removed");
+    if (duplicateError) throw duplicateError;
+    if (others?.some((row) => normalizeTitle(String(row.title ?? "")) === normalizeTitle(body.title))) {
+      throw new HttpError(409, "You already have a product with this title. Edit that product instead.", "duplicate_title");
+    }
+  }
+
+  const { data, error } = await db.from("products").update({
     title: body.title,
     description: body.description,
     short_description: body.shortDescription,

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { apiFetch } from "@/lib/client-api";
+import { useEffect, useRef, useState } from "react";
+import { apiFetch, type ApiFetchError } from "@/lib/client-api";
 import {
   CONTENT_TYPES,
   CONTENT_TYPE_DESCRIPTIONS,
@@ -15,6 +15,50 @@ const STEPS = ["Details", "File", "Review & submit"];
 const SCAN_TIMEOUT_MS = 15 * 60 * 1000;
 const SCAN_POLL_MS = 5_000;
 const ALL_FILES = ".pdf,.epub,.png,.jpg,.jpeg,.webp,.zip,.mp4,.mp3,.docx,.xlsx,.pptx";
+const DRAFT_STORAGE_KEY = "digital-shelf:product-draft";
+
+interface StoredDraft {
+  productId?: string;
+  draftKey: string;
+}
+
+function newDraftKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const value = (Math.random() * 16) | 0;
+    return (c === "x" ? value : (value & 0x3) | 0x8).toString(16);
+  });
+}
+
+function readStoredDraft(): StoredDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as StoredDraft;
+    return value && typeof value.draftKey === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredDraft(draft: StoredDraft): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Private browsing can block sessionStorage; the in-memory key still guards double clicks.
+  }
+}
+
+function clearStoredDraft(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures; the API idempotency key is the authoritative guard.
+  }
+}
 
 interface CategoryOption {
   id: string;
@@ -72,12 +116,29 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
   const isEdit = Boolean(initialProduct);
   const [step, setStep] = useState(0);
   const [productId, setProductId] = useState(initialProduct?.id ?? "");
+  const [draftKey, setDraftKey] = useState("");
+  const savingRef = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [contentType, setContentType] = useState<ContentType | "">(initialProduct?.contentType ?? "");
   const [previewUrl, setPreviewUrl] = useState(initialProduct?.previewImageUrl ?? "");
   const [imageUploading, setImageUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // A new-upload draft survives refreshes and back/next navigation. Edits use
+  // the existing product id from the edit page and never create a draft key.
+  useEffect(() => {
+    if (isEdit) return;
+    const stored = readStoredDraft();
+    if (stored?.draftKey) {
+      setDraftKey(stored.draftKey);
+      if (stored.productId) setProductId(stored.productId);
+      return;
+    }
+    const key = newDraftKey();
+    setDraftKey(key);
+    writeStoredDraft({ draftKey: key });
+  }, [isEdit]);
 
   async function uploadPreview(selected: File | null) {
     if (!selected) return;
@@ -98,11 +159,19 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
 
   async function saveDetails(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
     setBusy(true);
     setMessage("");
     const fd = new FormData(e.currentTarget);
     try {
       const body = draftBody(fd);
+      const key = isEdit ? "" : draftKey || newDraftKey();
+      if (!isEdit && !draftKey) {
+        setDraftKey(key);
+        writeStoredDraft({ draftKey: key });
+      }
+
       const product = isEdit
         ? await apiFetch<{ id: string }>(`/api/seller/products/${initialProduct!.id}`, {
             method: "PATCH",
@@ -110,21 +179,35 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
           })
         : await apiFetch<{ id: string }>("/api/seller/products", {
             method: "POST",
+            headers: { "x-idempotency-key": key },
             body: JSON.stringify(body),
           });
+
       setProductId(product.id);
+      if (!isEdit) writeStoredDraft({ productId: product.id, draftKey: key });
       // Editing invalidates the old file; a fresh upload + scan is mandatory.
       setFile(null);
       setStep(1);
     } catch (err) {
+      if (!isEdit && (err as ApiFetchError).code === "draft_closed") {
+        // The saved key points at a submitted product. Retire it so the next
+        // attempt starts a genuinely new upload instead of reusing that one.
+        clearStoredDraft();
+        setProductId("");
+        const key = newDraftKey();
+        setDraftKey(key);
+        writeStoredDraft({ draftKey: key });
+      }
       setMessage((err as Error).message);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
 
   async function uploadFile() {
-    if (!file || !productId) return;
+    if (!file || !productId || savingRef.current) return;
+    savingRef.current = true;
     setBusy(true);
     setMessage("Uploading securely…");
     try {
@@ -158,19 +241,24 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
     } catch (err) {
       setMessage((err as Error).message);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
 
   async function submitForReview() {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setBusy(true);
     setMessage("");
     try {
       await apiFetch(`/api/seller/products/${productId}/submit`, { method: "POST" });
+      if (!isEdit) clearStoredDraft();
       setMessage("Submitted for admin review. Your product is not public yet.");
     } catch (err) {
       setMessage((err as Error).message);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }

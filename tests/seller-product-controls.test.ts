@@ -30,6 +30,40 @@ test("sellers can edit every product except one actively scanning", async () => 
   }
 });
 
+test("new uploads are idempotent and cannot duplicate a seller's existing title", () => {
+  const create = read("src/app/api/seller/products/route.ts");
+  const wizard = read("src/components/upload-wizard.tsx");
+  const client = read("src/lib/client-api.ts");
+
+  assert.match(create, /req\.headers\.get\("x-idempotency-key"\)/);
+  assert.match(create, /parseUuidParam\(keyHeader, "upload key"\)/);
+  assert.match(create, /product\.draft_reused/);
+  assert.match(create, /normalizeTitle\(body\.title\)/);
+  assert.match(create, /closedKey \? "draft_closed" : "duplicate_title"/);
+  assert.match(create, /error\?\.code === "23505"/);
+  assert.doesNotMatch(create, /\.insert\(\{[\s\S]*randomUUID\(\)/);
+
+  assert.match(wizard, /DRAFT_STORAGE_KEY = "digital-shelf:product-draft"/);
+  assert.match(wizard, /savingRef\.current/);
+  assert.match(wizard, /headers: \{ "x-idempotency-key": key \}/);
+  assert.match(wizard, /writeStoredDraft\(\{ productId: product\.id, draftKey: key \}\)/);
+  assert.match(wizard, /clearStoredDraft\(\)/);
+  assert.match(client, /code\?: string/);
+});
+
+test("editing patches the same product and refuses a title twin", () => {
+  const edit = read("src/app/api/seller/products/[id]/route.ts");
+  const wizard = read("src/components/upload-wizard.tsx");
+
+  assert.ok(wizard.includes('method: "PATCH"'));
+  assert.ok(wizard.includes("/api/seller/products/${initialProduct!.id}"));
+  assert.doesNotMatch(edit, /\.insert\(/);
+  assert.match(edit, /normalizeTitle\(body\.title\)/);
+  assert.match(edit, /\.neq\("id", id\)/);
+  assert.match(edit, /duplicate_title/);
+  assert.match(edit, /file_id: null/);
+});
+
 test("seller dashboard exposes edit and delete controls", () => {
   const page = read("src/app/seller/products/page.tsx");
   const actions = read("src/components/seller-product-actions.tsx");

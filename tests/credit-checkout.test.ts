@@ -36,12 +36,35 @@ test("seller form and buyer pages display prices in credits", () => {
   assert.match(cart, /Total: \{total\} credits/);
 });
 
+test("cart is visible in desktop, mobile and buyer navigation", () => {
+  const layout = read("src/app/layout.tsx");
+  const mobile = read("src/components/mobile-nav.tsx");
+  const dashboard = read("src/components/dashboard-nav.tsx");
+
+  for (const source of [layout, mobile]) {
+    assert.ok(source.includes('{ href: "/cart", label: "Cart" }'));
+  }
+  assert.ok(dashboard.includes('["/cart", "Cart"]'));
+});
+
+test("product detail is a clean showcase with a hero, purchase panel and tidy sections", () => {
+  const detail = read("src/app/products/[slug]/page.tsx");
+
+  assert.match(detail, /aria-label="Breadcrumb"/);
+  assert.match(detail, /lg:sticky lg:top-24 lg:self-start/);
+  assert.match(detail, /aspect-\[4\/3\] overflow-hidden rounded-2xl/);
+  assert.match(detail, /flex flex-wrap items-end justify-between gap-3/);
+  assert.match(detail, /About this product/);
+  assert.match(detail, /At a glance/);
+  assert.match(detail, /Sold by a vetted seller/);
+});
+
 test("buy and cart actions align in one responsive grid", () => {
   const detail = read("src/app/products/[slug]/page.tsx");
   const buy = read("src/components/buy-button.tsx");
   const cartControls = read("src/components/cart-controls.tsx");
 
-  assert.match(detail, /mt-8 grid grid-cols-1 items-start gap-3 sm:grid-cols-2/);
+  assert.match(detail, /mt-5 grid grid-cols-1 items-start gap-3 sm:grid-cols-2/);
   assert.match(buy, /<div className="w-full">/);
   assert.match(buy, /className="btn h-10 w-full"/);
   assert.doesNotMatch(buy, /className="mt-8"/);

@@ -13,7 +13,7 @@ export function NotificationBell() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/notifications", { credentials: "same-origin", cache: "no-store" });
+      const res = await fetch("/api/notifications?summary=1", { credentials: "same-origin", cache: "no-store" });
       if (res.status === 401) {
         setVisible(false);
         return;
@@ -72,11 +72,14 @@ export function NotificationBell() {
       href="/notifications"
       aria-label={label}
       title={label}
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:text-brand-600"
+      className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
     >
-      <span aria-hidden="true">🔔</span>
+      <span aria-hidden="true" className="text-base leading-none">🔔</span>
       {count > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-brand-600 px-1 text-center text-[10px] font-bold leading-[18px] text-white">
+        <span
+          aria-hidden="true"
+          className="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-brand-600 px-1 text-center text-[10px] font-bold leading-[18px] text-white shadow-sm ring-2 ring-white"
+        >
           {count > 99 ? "99+" : count}
         </span>
       )}

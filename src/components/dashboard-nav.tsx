@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const buyerLinks = [
-  ["/buyer/purchases", "My products"], ["/buyer/downloads", "Downloads"], ["/products", "Browse products"],
+  ["/cart", "Cart"], ["/buyer/purchases", "My products"], ["/buyer/downloads", "Downloads"], ["/products", "Browse products"],
   ["/buyer/dashboard", "Overview"], ["/buyer/payments", "Payment history"], ["/buyer/credits", "Credit wallet"],
   ["/buyer/credit-history", "Credit history"], ["/buyer/settings", "Settings"], ["/notifications", "Notifications"],
 ];

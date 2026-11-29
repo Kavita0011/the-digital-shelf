@@ -16,12 +16,14 @@ const EXPECTED_MIGRATIONS = [
   "0010_workflow_fixes.sql",
   "0011_session_limits.sql",
   "0012_notification_coverage.sql",
+  "0013_important_notifications.sql",
+  "0014_product_draft_idempotency.sql",
 ];
 
 const combinedPath = join(process.cwd(), "supabase", "ALL_MIGRATIONS_COMBINED.sql");
 const migrationsDir = join(process.cwd(), "supabase", "migrations");
 
-test("all migrations 0001-0012 exist and are combined in numeric order", () => {
+test("all migrations 0001-0014 exist and are combined in numeric order", () => {
   const combined = readFileSync(combinedPath, "utf8");
   let previousIndex = -1;
 
@@ -64,4 +66,30 @@ test("combined migration file includes payment, refund, dispute and admin notifi
     assert.match(combined, new RegExp(`create trigger ${trigger}`));
   }
   assert.match(combined, /not exists \(select 1 from public\.users where id = p_user_id\)/);
+});
+
+test("combined migration file trims notifications to important events and adds archive support", () => {
+  const combined = readFileSync(combinedPath, "utf8");
+  const migration = readFileSync(join(migrationsDir, "0013_important_notifications.sql"), "utf8");
+  assert.ok(combined.includes(migration.trim()), "0013 must be appended verbatim");
+
+  assert.match(combined, /add column if not exists archived_at timestamptz/);
+  assert.match(combined, /drop trigger if exists seller_created_notification on public\.seller_profiles/);
+  assert.match(combined, /NEW\.transaction_type in \('spend', 'expiry'\)/);
+  assert.match(combined, /NEW\.status not in \('failed', 'partially_refunded', 'disputed'\)/);
+  assert.match(combined, /Admin security alert/);
+  assert.match(combined, /'admin\.impersonate_start', 'admin\.impersonate_stop'/);
+  assert.match(combined, /'credits\.grant', 'credits\.deduct', 'credits\.freeze', 'credits\.reverse'/);
+  assert.doesNotMatch(migration, /perform public\.notify_user\(\s*NEW\.reporter_id,\s*'report',\s*'Report submitted'/);
+});
+
+test("combined migration file makes upload drafts idempotent", () => {
+  const combined = readFileSync(combinedPath, "utf8");
+  const migration = readFileSync(join(migrationsDir, "0014_product_draft_idempotency.sql"), "utf8");
+  assert.ok(combined.includes(migration.trim()), "0014 must be appended verbatim");
+
+  assert.match(combined, /add column if not exists draft_key uuid/);
+  assert.match(combined, /create unique index if not exists products_seller_draft_key_uidx/);
+  assert.match(combined, /on public\.products \(seller_id, draft_key\)/);
+  assert.match(combined, /where draft_key is not null/);
 });

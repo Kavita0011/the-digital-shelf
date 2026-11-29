@@ -14,6 +14,19 @@ async function getCsrfToken(): Promise<string> {
  */
 export function clearCsrfTokenCache(): void {}
 
+/** Error thrown for a failed API call, carrying the server's stable error code. */
+export interface ApiFetchError extends Error {
+  code?: string;
+}
+
+function apiError(json: unknown, status: number): ApiFetchError {
+  const error = (json as { error?: { code?: string; message?: string } } | null)?.error;
+  return Object.assign(
+    new Error(error?.message ?? `Request failed (${status})`),
+    error?.code ? { code: error.code } : {},
+  );
+}
+
 /** Client fetch helper that attaches a fresh CSRF token to every mutation. */
 export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const isMutation = Boolean(init.method) && init.method !== "GET";
@@ -32,10 +45,10 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
     headers.set("x-csrf-token", await getCsrfToken());
     const retry = await fetch(url, { ...init, credentials: "same-origin", headers });
     const retryJson = await retry.json().catch(() => null);
-    if (!retryJson?.ok) throw new Error(retryJson?.error?.message ?? `Request failed (${retry.status})`);
+    if (!retryJson?.ok) throw apiError(retryJson, retry.status);
     return retryJson.data as T;
   }
 
-  if (!json?.ok) throw new Error(json?.error?.message ?? `Request failed (${res.status})`);
+  if (!json?.ok) throw apiError(json, res.status);
   return json.data as T;
 }

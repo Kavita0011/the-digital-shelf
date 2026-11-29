@@ -235,5 +235,21 @@ export interface Notification {
   body: string | null;
   link: string | null;
   read_at: string | null;
+  archived_at?: string | null;
   created_at: string;
+}
+
+export type NotificationView = "unread" | "all" | "archive";
+
+export interface NotificationList {
+  notifications: Notification[];
+  unreadCount: number;
+  total: number;
+  offset: number;
+  limit: number;
+  hasMore: boolean;
+}
+
+export interface NotificationSummary {
+  unreadCount: number;
 }
