@@ -8,8 +8,8 @@ export function ProductCard({ product }: { product: Record<string, unknown> }) {
     <Link href={`/products/${product.slug}`} className="card group overflow-hidden transition hover:shadow-md">
       <div className="flex h-40 items-center justify-center bg-slate-100 text-xs text-slate-400">
         {product.preview_image_url
-          ? <img src={String(product.preview_image_url)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-          : "Preview"}
+          ? <img src={String(product.preview_image_url)} alt={`Preview of ${String(product.title)}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          : "Preview image"}
       </div>
       <div className="p-4">
         <span className="badge bg-brand-600/10 text-brand-700">{contentType}</span>

@@ -7,11 +7,17 @@ import { AddToCartButton } from "@/components/cart-controls";
 import { contentTypeDescription, contentTypeLabel } from "@/lib/types";
 import { categoryIcon } from "@/lib/category-taxonomy";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { parseSlugParam } from "@/lib/query";
 
 export const dynamic = "force-dynamic";
 
+function safeSlug(value: string): string | null {
+  try { return parseSlugParam(value); } catch { return null; }
+}
+
 export default async function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const slug = safeSlug((await params).slug);
+  if (!slug) notFound();
   const product = await safePublicRead(
     (db) => db.from("products").select(PUBLIC_PRODUCT_COLUMNS).eq("slug", slug).eq("status", "approved").single().then((r) => r.data ?? null),
     null,
@@ -47,9 +53,9 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
     <div className="container-page grid gap-10 py-12 lg:grid-cols-2">
       <div className="card flex min-h-80 items-center justify-center bg-slate-100">
         {product.preview_image_url
-          ? /* eslint-disable-next-line @next/next/no-img-element -- seller-provided preview URL */
-            <img src={product.preview_image_url} alt={`Preview of ${product.title}`} className="w-full rounded-2xl object-cover" />
-          : <span className="text-slate-400">Watermarked preview</span>}
+          ? /* eslint-disable-next-line @next/next/no-img-element -- image is served from our own public bucket */
+            <img src={product.preview_image_url} alt={`Preview of ${product.title}`} className="aspect-[4/3] w-full rounded-2xl object-cover" />
+          : <span className="text-slate-400">Preview image</span>}
       </div>
       <div>
         <div className="flex flex-wrap items-center gap-2">

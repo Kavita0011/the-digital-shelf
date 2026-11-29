@@ -2,7 +2,7 @@
 
 A curated digital-product marketplace built with **Next.js 15 (App Router) + TypeScript + Tailwind CSS**, **Supabase Postgres + Supabase Auth + Supabase Storage** (private bucket), and **VirusTotal** malware scanning. Stripe Checkout/Connect code is present but **Stripe is intentionally deferred until real keys are configured** (see below).
 
-Sellers can upload but **never publish directly**: every file is validated by magic bytes, renamed to a UUID, stored in a private bucket, scanned by VirusTotal, and then manually approved by an admin. A **real VirusTotal API key is required before any upload can pass scanning**; there is no fake or bypass scanning in this repo.
+Sellers can upload but **never publish directly**: every file is validated by magic bytes, renamed to a UUID, stored in a private bucket, scanned by VirusTotal, and then manually approved by an admin. Product cards use JPG/PNG preview images uploaded to a separate public bucket; arbitrary preview URLs from the client are no longer accepted. A **real VirusTotal API key is required before any upload can pass scanning**; there is no fake or bypass scanning in this repo.
 
 ---
 
@@ -252,8 +252,8 @@ Product checkout is **credit-only**: buyers pay with wallet credits (1 credit = 
 - Supabase Auth handles password hashing, sessions and reset flows; session cookies are HTTP-only, Secure and SameSite=Lax.
 - Double-submit CSRF: `/api/csrf` issues one HttpOnly HMAC-signed cookie and returns the matching raw token to the browser; all mutating routes require it in `x-csrf-token`. The client fetches a fresh token for every mutation and retries once if a concurrent auth change rotates the cookie.
 - Rate limits on login, registration, password reset, upload, checkout, reports and credit purchases. Limits use Cloudflare KV when the `RATE_LIMIT_KV` binding is present and an in-process LRU fallback locally; keep WAF rate-limit rules as the hard edge layer because KV is eventually consistent.
-- All input is validated with Zod; database access uses PostgREST parameterized queries; user content is rendered escaped by React.
-- Service-role key, Stripe secret key and VirusTotal key exist only in server modules; on Cloudflare they are configured as encrypted runtime secrets, never committed. `VT_FILESCAN_API_KEY` must be present in Production or every upload fails before scanning starts.
+- All input is validated with Zod; database access uses PostgREST parameterized queries; user content is rendered escaped by React. Route parameters are parsed by strict UUID/slug/token allowlists, free-text audit filters are restricted to `[A-Za-z0-9._:-]`, and search terms are stripped of PostgREST filter metacharacters (`% , ( ) \`, control bytes) before `buildIlikeFilter` constructs exactly two `ilike` clauses. `tests/sql-injection.test.ts` runs SQL/PostgREST payloads through every validator and statically asserts no API route interpolates user input into `.or()`, `.eq()`, `.ilike()` or `.rpc()`.
+- Service-role key, Stripe secret key and VirusTotal key exist only in server modules; on Cloudflare they are configured as encrypted runtime secrets, never committed. `VT_FILESCAN_API_KEY` must be present in Production or the scanner falls back to a valid key stored in the service-role-only `settings` row `virus_total_api_key`. An invalid or missing key rejects the upload with a real error; no fake clean scan is ever stored.
 - Audit log records actor, role, action, target, metadata, IP and user agent for important actions.
 
 ### Production hardening checklist
@@ -263,7 +263,7 @@ Product checkout is **credit-only**: buyers pay with wallet credits (1 credit = 
 - **Bot protection / managed challenge:** enable Bot Fight Mode or a managed challenge on `/api/*`, `/login`, `/register`, and `/admin/*` to blunt credential stuffing and automated scraping.
 - Keep Cloudflare WAF rate-limit rules enabled in front of the KV-based application limits.
 - Generate strict Supabase types (`npx supabase gen types typescript`) and apply the `Database` generic in `src/lib/supabase.ts`.
-- Add preview-image watermark generation at upload time (e.g. Sharp overlay) before storing previews in Supabase Storage — the current schema stores a preview URL supplied by the seller and the UI labels it as a watermarked preview.
+- Add preview-image watermark generation at upload time (e.g. Sharp overlay). Preview images are now uploaded as JPG/PNG to our own public `product-images` bucket, but they are not yet watermarked; the UI no longer labels them as watermarked.
 - Consider migrating multi-seller payouts to Stripe separate charges and transfers.
 
 ---

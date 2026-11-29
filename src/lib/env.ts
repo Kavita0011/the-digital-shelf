@@ -11,6 +11,7 @@ const serverSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   SESSION_SECRET: z.string().min(32),
   SUPABASE_STORAGE_BUCKET: z.string().min(1).default("product-files"),
+  SUPABASE_IMAGES_BUCKET: z.string().min(1).default("product-images"),
   // Optional until configured; scan/payment endpoints return a clear error when used.
   VT_FILESCAN_API_KEY: z.string().default(""),
   STRIPE_SECRET_KEY: z.string().default(""),

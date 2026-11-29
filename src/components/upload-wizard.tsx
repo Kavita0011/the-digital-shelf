@@ -74,8 +74,27 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
   const [productId, setProductId] = useState(initialProduct?.id ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [contentType, setContentType] = useState<ContentType | "">(initialProduct?.contentType ?? "");
+  const [previewUrl, setPreviewUrl] = useState(initialProduct?.previewImageUrl ?? "");
+  const [imageUploading, setImageUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  async function uploadPreview(selected: File | null) {
+    if (!selected) return;
+    setImageUploading(true);
+    setMessage("");
+    try {
+      const body = new FormData();
+      body.append("file", selected);
+      const image = await apiFetch<{ url: string }>("/api/seller/images", { method: "POST", body });
+      setPreviewUrl(image.url);
+      setMessage("Preview image uploaded.");
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setImageUploading(false);
+    }
+  }
 
   async function saveDetails(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -220,9 +239,25 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
           <div><label className="label" htmlFor="product-tags">Tags (comma separated)</label><input className="input" id="product-tags" name="tags" placeholder="notion, budgeting, beginner" defaultValue={initialProduct?.tags.join(", ")} /></div>
         </div>
         <div>
-          <label className="label" htmlFor="product-preview-url">Preview image URL (optional)</label>
-          <input className="input" id="product-preview-url" name="previewImageUrl" type="url" placeholder="https://example.com/preview.png" defaultValue={initialProduct?.previewImageUrl ?? ""} />
-          <p className="mt-1 text-xs text-slate-500">Leave blank if you do not have a preview image.</p>
+          <input type="hidden" name="previewImageUrl" value={previewUrl} />
+          <label className="label" htmlFor="product-preview-image">Preview image (optional)</label>
+          <input
+            className="input"
+            id="product-preview-image"
+            type="file"
+            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+            disabled={imageUploading}
+            onChange={(e) => void uploadPreview(e.target.files?.[0] ?? null)}
+          />
+          <p className="mt-1 text-xs text-slate-500">Upload a JPG or PNG up to 5 MB. It replaces any previous preview.</p>
+          {imageUploading && <p className="mt-1 text-xs text-brand-700" role="status">Uploading preview…</p>}
+          {previewUrl && (
+            <div className="mt-3 flex items-start gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- uploaded preview is served from our own public bucket */}
+              <img src={previewUrl} alt="Preview image" className="h-24 w-24 rounded-lg object-cover" />
+              <button type="button" className="text-sm text-red-600 underline" onClick={() => setPreviewUrl("")}>Remove preview</button>
+            </div>
+          )}
         </div>
         <div><label className="label" htmlFor="product-license">License type</label><select className="input" id="product-license" name="licenseType" defaultValue={initialProduct?.licenseType ?? "personal"}><option value="personal">Personal use</option><option value="commercial">Commercial use</option><option value="extended_commercial">Extended commercial use</option></select></div>
         <div><label className="label" htmlFor="product-refund-policy">Refund / support policy</label><textarea className="input" id="product-refund-policy" name="refundPolicy" rows={3} required minLength={10} defaultValue={initialProduct?.refundPolicy ?? ""} /></div>

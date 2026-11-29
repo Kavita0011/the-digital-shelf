@@ -18,7 +18,9 @@ export function clearCsrfTokenCache(): void {}
 export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const isMutation = Boolean(init.method) && init.method !== "GET";
   const headers = new Headers(init.headers);
-  headers.set("content-type", "application/json");
+  // FormData must keep its generated multipart boundary; setting JSON here
+  // would make the server unable to parse the image upload.
+  if (!(init.body instanceof FormData)) headers.set("content-type", "application/json");
   if (isMutation) headers.set("x-csrf-token", await getCsrfToken());
 
   const res = await fetch(url, { ...init, credentials: "same-origin", headers });
