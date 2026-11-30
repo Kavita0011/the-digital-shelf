@@ -11,7 +11,7 @@ const sellerLinks = [
   ["/seller/settings", "Settings"], ["/notifications", "Notifications"],
 ];
 const adminLinks = [
-  ["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/products", "Products"], ["/admin/sellers", "Sellers"],
+  ["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/products", "Products"], ["/seller/upload", "Create product"], ["/admin/sellers", "Sellers"],
   ["/admin/orders", "Orders"], ["/admin/payments", "Payments"], ["/admin/refunds", "Refunds"],
   ["/admin/credits", "Credits"], ["/admin/reports", "Reports"], ["/admin/audit-logs", "Audit logs"],
   ["/admin/settings", "Settings"], ["/notifications", "Notifications"],

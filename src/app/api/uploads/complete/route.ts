@@ -10,6 +10,7 @@ import { startScan, pollScan, type ScanOutcome } from "@/lib/malware";
 import { enqueueScan } from "@/lib/queue";
 import { deleteObject, getObject, objectExists } from "@/lib/storage";
 import { audit } from "@/lib/audit";
+import { sellerProfileFor } from "@/lib/seller-access";
 
 const bodySchema = z.object({
   productId: z.string().uuid(),
@@ -101,7 +102,7 @@ async function applyOutcome(ctx: UploadContext, outcome: ScanOutcome) {
 export const POST = route(async (req: NextRequest) => {
   assertCsrf(req);
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Sellers only", "forbidden");
+  const seller = await sellerProfileFor(user);
   await rateLimit(`upload-complete:${user.id}`, 20, 60 * 60 * 1000);
   const body = bodySchema.parse(await req.json());
 
@@ -112,8 +113,7 @@ export const POST = route(async (req: NextRequest) => {
   if (file.scan_status !== "pending") throw new HttpError(409, "This upload has already been processed", "invalid_state");
 
   const { data: product } = await db.from("products").select("seller_id").eq("id", body.productId).single();
-  const { data: seller } = await db.from("seller_profiles").select("id").eq("user_id", user.id).single();
-  if (!product || !seller || product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
+  if (!product || product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
 
   const path = String(file.storage_path);
   if (!(await objectExists(path))) throw new HttpError(400, "Uploaded object missing", "missing_object");

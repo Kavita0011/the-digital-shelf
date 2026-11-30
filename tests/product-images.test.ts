@@ -41,10 +41,10 @@ test("preview validation rejects a polyglot and an oversized image", () => {
 test("preview upload route is seller-scoped and never takes a client-supplied URL", () => {
   const source = read("src/app/api/seller/images/route.ts");
   assert.match(source, /requireUser\(\)/);
-  assert.match(source, /user\.role !== "seller"/);
-  assert.match(source, /verification_status !== "approved"/);
-  assert.match(source, /req\.formData\(\)/);
+  assert.match(source, /sellerProfileFor\(user\)/);
   assert.match(source, /uploadPreviewImage\(String\(seller\.id\)/);
+  assert.doesNotMatch(source, /user\.role !== "seller"/);
+  assert.match(source, /req\.formData\(\)/);
   assert.doesNotMatch(source, /previewImageUrl/);
   assert.match(source, /rateLimit\(/);
 });

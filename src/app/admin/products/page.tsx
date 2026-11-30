@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { AdminTable, ActionButton, type TableRow } from "@/components/admin-table";
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -20,9 +21,12 @@ export default function AdminProducts() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Products</h1>
-        <p className="text-sm text-slate-500">Approve only after verifying the malware scan result.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Products</h1>
+          <p className="text-sm text-slate-500">Approve only after verifying the malware scan result.</p>
+        </div>
+        <Link className="btn-primary" href="/seller/upload">Create product</Link>
       </div>
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
       <AdminTable

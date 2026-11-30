@@ -4,16 +4,17 @@ import { requireUser, HttpError } from "@/lib/auth";
 import type { NextRequest } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { audit } from "@/lib/audit";
+import { supersedeDuplicateProducts } from "@/lib/product-dedupe";
+import { sellerProfileFor } from "@/lib/seller-access";
 
 export const POST = route(async (req: NextRequest, ctx: { params: Promise<{ id: string }> }) => {
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Sellers only", "forbidden");
+  const seller = await sellerProfileFor(user);
   const id = parseUuidParam((await ctx.params).id);
   const db = getSupabaseAdmin();
-  const { data: seller } = await db.from("seller_profiles").select("id").eq("user_id", user.id).single();
   const { data: product } = await db
     .from("products")
-    .select("seller_id,status,file_id,rejection_reason")
+    .select("seller_id,status,file_id,rejection_reason,title")
     .eq("id", id)
     .single();
   if (!product || !seller || product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
@@ -57,5 +58,9 @@ export const POST = route(async (req: NextRequest, ctx: { params: Promise<{ id: 
     targetType: "product", targetId: id,
     metadata: { fileId: file.id, from: product.status },
   });
-  return ok({ status: "pending_review" });
+
+  // A resubmission replaces older approvals of the same seller/title instead of
+  // leaving several live versions queued or approved at once.
+  const supersededIds = await supersedeDuplicateProducts(user, seller.id, id, String(product.title ?? ""));
+  return ok({ status: "pending_review", supersededIds });
 });

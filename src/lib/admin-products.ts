@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from "./supabase";
 import type { AuthenticatedUser, ProductStatus } from "./types";
 import { HttpError, requestIp } from "./auth";
 import { audit } from "./audit";
+import { supersedeDuplicateProducts } from "./product-dedupe";
 import type { NextRequest } from "next/server";
 
 /**
@@ -19,7 +20,7 @@ export async function transitionProduct(
   const db = getSupabaseAdmin();
   const { data: product, error: productError } = await db
     .from("products")
-    .select("id,status,title,file_id")
+    .select("id,status,title,file_id,seller_id")
     .eq("id", productId)
     .single();
   if (productError) throw productError;
@@ -80,5 +81,9 @@ export async function transitionProduct(
     metadata: { from: product.status, to: status, reason, ...metadata },
     ip: requestIp(req), userAgent: req.headers.get("user-agent"),
   });
+  if (status === "approved" && product.seller_id) {
+    // Safety net for legacy duplicates: only the newly approved version stays live.
+    await supersedeDuplicateProducts(admin, product.seller_id, productId, String(product.title ?? ""));
+  }
   return data;
 }

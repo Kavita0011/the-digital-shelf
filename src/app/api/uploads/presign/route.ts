@@ -8,6 +8,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { assertMimeMatchesFilename, assertSafeFilename, safeStoredName, storagePath } from "@/lib/file-security";
 import { presignUpload } from "@/lib/storage";
 import { audit } from "@/lib/audit";
+import { sellerProfileFor } from "@/lib/seller-access";
 
 const bodySchema = z.object({
   productId: z.string().uuid(),
@@ -19,7 +20,7 @@ const bodySchema = z.object({
 
 export const POST = route(async (req: NextRequest) => {
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Only sellers can upload products", "forbidden");
+  const seller = await sellerProfileFor(user);
   await rateLimit(`upload:${user.id}`, 20, 60 * 60 * 1000);
 
   const body = bodySchema.parse(await req.json());
@@ -33,9 +34,7 @@ export const POST = route(async (req: NextRequest) => {
     .eq("id", body.productId)
     .single();
   if (!product) throw new HttpError(404, "Product not found", "not_found");
-  const { data: seller } = await getSupabaseAdmin()
-    .from("seller_profiles").select("id").eq("user_id", user.id).single();
-  if (!seller || product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
+  if (product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
   if (!["draft", "rejected"].includes(product.status)) throw new HttpError(409, "Product is not editable", "invalid_state");
 
   const storedFilename = safeStoredName(body.originalFilename);

@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { productDraftSchema } from "@/lib/validation";
 import { audit } from "@/lib/audit";
 import { canSellerEdit } from "@/lib/product-workflow";
+import { sellerProfileFor } from "@/lib/seller-access";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -14,9 +15,9 @@ function normalizeTitle(title: string) {
   return title.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-async function assertOwnership(userId: string, productId: string) {
+async function assertOwnership(user: Parameters<typeof sellerProfileFor>[0], productId: string) {
   const db = getSupabaseAdmin();
-  const { data: seller } = await db.from("seller_profiles").select("id").eq("user_id", userId).single();
+  const seller = await sellerProfileFor(user);
   const { data: product } = await db.from("products").select("id,title,status,seller_id,file_id").eq("id", productId).single();
   if (!product) throw new HttpError(404, "Product not found", "not_found");
   if (!seller || product.seller_id !== seller.id) throw new HttpError(403, "Forbidden", "forbidden");
@@ -33,9 +34,8 @@ function normaliseBody(raw: unknown): unknown {
 
 export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Sellers only", "forbidden");
   const id = parseUuidParam((await ctx.params).id);
-  const product = await assertOwnership(user.id, id);
+  const product = await assertOwnership(user, id);
   if (!canSellerEdit(product.status)) {
     throw new HttpError(409, "Product is being scanned and cannot be edited yet", "invalid_state");
   }
@@ -97,9 +97,8 @@ export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
  */
 export const DELETE = route(async (_req: NextRequest, ctx: Ctx) => {
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Sellers only", "forbidden");
   const id = parseUuidParam((await ctx.params).id);
-  const product = await assertOwnership(user.id, id);
+  const product = await assertOwnership(user, id);
 
   if (product.status !== "removed") {
     const { error } = await getSupabaseAdmin().from("products")

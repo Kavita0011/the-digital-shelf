@@ -6,12 +6,12 @@ import { test } from "node:test";
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-test("seller delete is role- and owner-scoped and soft-deletes", () => {
+test("product delete is owner-scoped and soft-deletes", () => {
   const source = read("src/app/api/seller/products/[id]/route.ts");
 
   assert.match(source, /export const DELETE = route/);
-  assert.match(source, /user\.role !== "seller"/);
-  assert.match(source, /assertOwnership\(user\.id, id\)/);
+  assert.match(source, /sellerProfileFor\(user\)/);
+  assert.match(source, /assertOwnership\(user, id\)/);
   assert.match(source, /status: "removed"/);
   assert.match(source, /action: "product\.deleted"/);
   assert.match(source, /softDelete: true/);

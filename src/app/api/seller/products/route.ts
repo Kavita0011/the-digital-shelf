@@ -7,6 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { productDraftSchema } from "@/lib/validation";
 import { parseUuidParam } from "@/lib/query";
 import { audit } from "@/lib/audit";
+import { sellerProfileFor } from "@/lib/seller-access";
 
 function slugify(title: string) {
   return `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${crypto.randomUUID().slice(0, 8)}`;
@@ -17,17 +18,9 @@ function normalizeTitle(title: string) {
   return title.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-async function sellerIdFor(userId: string) {
-  const { data } = await getSupabaseAdmin().from("seller_profiles").select("id,upload_limit,verification_status").eq("user_id", userId).single();
-  if (!data) throw new HttpError(403, "Seller profile required", "seller_required");
-  if (data.verification_status !== "approved") throw new HttpError(403, "Seller account not approved", "seller_not_approved");
-  return data;
-}
-
 export const GET = route(async () => {
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Sellers only", "forbidden");
-  const seller = await sellerIdFor(user.id);
+  const seller = await sellerProfileFor(user);
   const { data, error } = await getSupabaseAdmin()
     .from("products")
     .select("id,title,slug,status,price,currency,category_id,content_type,file_format,file_size,created_at")
@@ -39,7 +32,7 @@ export const GET = route(async () => {
 export const POST = route(async (req: NextRequest) => {
   assertCsrf(req);
   const user = await requireUser();
-  if (user.role !== "seller") throw new HttpError(403, "Sellers only", "forbidden");
+  const seller = await sellerProfileFor(user);
 
   const keyHeader = req.headers.get("x-idempotency-key");
   if (!keyHeader) throw new HttpError(400, "Upload key is required. Reload the page and try again.", "idempotency_key_required");
@@ -47,7 +40,6 @@ export const POST = route(async (req: NextRequest) => {
 
   await rateLimit(`product-create:${user.id}`, 15, 60 * 60 * 1000);
   const body = productDraftSchema.parse(await req.json());
-  const seller = await sellerIdFor(user.id);
   const db = getSupabaseAdmin();
 
   const patch = {
