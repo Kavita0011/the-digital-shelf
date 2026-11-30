@@ -19,12 +19,13 @@ const EXPECTED_MIGRATIONS = [
   "0013_important_notifications.sql",
   "0014_product_draft_idempotency.sql",
   "0015_product_refund_policy.sql",
+  "0016_product_confirmations.sql",
 ];
 
 const combinedPath = join(process.cwd(), "supabase", "ALL_MIGRATIONS_COMBINED.sql");
 const migrationsDir = join(process.cwd(), "supabase", "migrations");
 
-test("all migrations 0001-0015 exist and are combined in numeric order", () => {
+test("all migrations 0001-0016 exist and are combined in numeric order", () => {
   const combined = readFileSync(combinedPath, "utf8");
   let previousIndex = -1;
 
@@ -104,4 +105,15 @@ test("combined migration file persists refund policy separately from rejection r
   assert.match(combined, /comment on column public\.products\.refund_policy/);
   assert.match(combined, /rejection_reason like 'Refund\/support policy: %'/);
   assert.match(combined, /substring\(rejection_reason from length\('Refund\/support policy: '\) \+ 1\)/);
+});
+
+test("combined migration file records seller copyright and safety confirmations", () => {
+  const combined = readFileSync(combinedPath, "utf8");
+  const migration = readFileSync(join(migrationsDir, "0016_product_confirmations.sql"), "utf8");
+  assert.ok(combined.includes(migration.trim()), "0016 must be appended verbatim");
+
+  assert.match(combined, /copyright_confirmed boolean not null default false/);
+  assert.match(combined, /safety_policy_confirmed boolean not null default false/);
+  assert.match(combined, /comment on column public\.products\.copyright_confirmed/);
+  assert.match(combined, /comment on column public\.products\.safety_policy_confirmed/);
 });

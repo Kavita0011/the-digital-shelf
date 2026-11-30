@@ -48,6 +48,8 @@ test("new uploads are idempotent and cannot duplicate a seller's existing title"
   assert.match(wizard, /headers: \{ "x-idempotency-key": key \}/);
   assert.match(wizard, /writeStoredDraft\(\{ productId: product\.id, draftKey: key \}\)/);
   assert.match(wizard, /clearStoredDraft\(\)/);
+  assert.match(wizard, /if \(isEdit\) return;/);
+  assert.match(wizard, /const key = isEdit \? "" : draftKey \|\| newDraftKey\(\)/);
   assert.match(client, /code\?: string/);
 });
 
@@ -76,9 +78,32 @@ test("refund policy survives repeated create and edit saves", () => {
   assert.match(edit, /rejection_reason: null/);
   assert.doesNotMatch(edit, /rejection_reason: `Refund\/support policy:/);
 
-  assert.match(editPage, /preview_image_url,refund_policy,rejection_reason,status/);
+  assert.match(editPage, /preview_image_url,refund_policy,copyright_confirmed,safety_policy_confirmed,rejection_reason,status/);
   assert.match(editPage, /String\(product\.refund_policy \?\? ""\)\.trim\(\)/);
   assert.match(editPage, /REFUND_PREFIX/);
+});
+
+test("create and edit store the seller's actual copyright and safety confirmations", () => {
+  const wizard = read("src/components/upload-wizard.tsx");
+  const create = read("src/app/api/seller/products/route.ts");
+  const edit = read("src/app/api/seller/products/[id]/route.ts");
+  const editPage = read("src/app/seller/products/[id]/edit/page.tsx");
+
+  assert.match(wizard, /function checked\(fd: FormData, name: string\)/);
+  assert.match(wizard, /copyrightConfirmed: checked\(fd, "copyrightConfirmed"\)/);
+  assert.match(wizard, /safetyPolicyConfirmed: checked\(fd, "safetyPolicyConfirmed"\)/);
+  assert.match(wizard, /name="copyrightConfirmed" required/);
+  assert.match(wizard, /name="safetyPolicyConfirmed" required/);
+  assert.match(wizard, /<fieldset/);
+
+  assert.match(create, /copyright_confirmed: body\.copyrightConfirmed/);
+  assert.match(create, /safety_policy_confirmed: body\.safetyPolicyConfirmed/);
+  assert.match(edit, /copyright_confirmed: body\.copyrightConfirmed/);
+  assert.match(edit, /safety_policy_confirmed: body\.safetyPolicyConfirmed/);
+
+  assert.match(editPage, /copyright_confirmed,safety_policy_confirmed/);
+  assert.match(editPage, /copyrightConfirmed: Boolean\(product\.copyright_confirmed\)/);
+  assert.match(editPage, /safetyPolicyConfirmed: Boolean\(product\.safety_policy_confirmed\)/);
 });
 
 test("seller dashboard exposes edit and delete controls", () => {
@@ -91,4 +116,5 @@ test("seller dashboard exposes edit and delete controls", () => {
   assert.match(actions, /method: "DELETE"/);
   assert.match(actions, /canSellerEdit\(status\)/);
   assert.match(editPage, /canSellerEdit\(product\.status\)/);
+  assert.match(editPage, /it never creates a copy/);
 });

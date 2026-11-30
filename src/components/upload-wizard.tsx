@@ -79,11 +79,18 @@ export interface InitialProduct {
   currency: string;
   licenseType: "personal" | "commercial" | "extended_commercial";
   refundPolicy: string;
+  copyrightConfirmed: boolean;
+  safetyPolicyConfirmed: boolean;
   previewImageUrl: string;
   rejectionReason?: string | null;
 }
 
 /** Values shared by the create and edit flows; matches productDraftSchema. */
+function checked(fd: FormData, name: string) {
+  const value = fd.get(name);
+  return value === "on" || value === "true";
+}
+
 function draftBody(fd: FormData) {
   const preview = String(fd.get("previewImageUrl") ?? "").trim();
   if (preview) {
@@ -106,8 +113,8 @@ function draftBody(fd: FormData) {
     currency: "usd",
     licenseType: fd.get("licenseType"),
     refundPolicy: fd.get("refundPolicy"),
-    copyrightConfirmed: true,
-    safetyPolicyConfirmed: true,
+    copyrightConfirmed: checked(fd, "copyrightConfirmed"),
+    safetyPolicyConfirmed: checked(fd, "safetyPolicyConfirmed"),
     previewImageUrl: preview || null,
   };
 }
@@ -349,7 +356,19 @@ export function UploadWizard({ categories, initialProduct }: { categories: Categ
         </div>
         <div><label className="label" htmlFor="product-license">License type</label><select className="input" id="product-license" name="licenseType" defaultValue={initialProduct?.licenseType ?? "personal"}><option value="personal">Personal use</option><option value="commercial">Commercial use</option><option value="extended_commercial">Extended commercial use</option></select></div>
         <div><label className="label" htmlFor="product-refund-policy">Refund / support policy</label><textarea className="input" id="product-refund-policy" name="refundPolicy" rows={3} required minLength={10} defaultValue={initialProduct?.refundPolicy ?? ""} /></div>
-        <label className="flex gap-2 text-sm"><input type="checkbox" required /> I confirm copyright ownership and accept the upload safety policy.</label>
+        <fieldset className="rounded-lg border border-slate-200 p-4">
+          <legend className="px-1 text-sm font-medium text-slate-700">Seller confirmations</legend>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className="flex gap-2 text-sm">
+              <input type="checkbox" name="copyrightConfirmed" required defaultChecked={initialProduct?.copyrightConfirmed ?? false} />
+              I confirm I own the copyright or have permission to sell this product.
+            </label>
+            <label className="flex gap-2 text-sm">
+              <input type="checkbox" name="safetyPolicyConfirmed" required defaultChecked={initialProduct?.safetyPolicyConfirmed ?? false} />
+              I accept the <a className="underline" href="/upload-safety">upload safety policy</a>.
+            </label>
+          </div>
+        </fieldset>
         <button className="btn" disabled={busy}>{busy ? "Saving…" : isEdit ? "Save changes & continue" : "Continue to file upload"}</button>
       </form>}
       {step === 1 && <div className="space-y-4">

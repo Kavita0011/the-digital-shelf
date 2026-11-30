@@ -21,7 +21,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   if (!seller) redirect("/seller/products");
   const { data: product } = await db
     .from("products")
-    .select("id,title,short_description,description,category_id,content_type,tags,price,currency,license_type,preview_image_url,refund_policy,rejection_reason,status")
+    .select("id,title,short_description,description,category_id,content_type,tags,price,currency,license_type,preview_image_url,refund_policy,copyright_confirmed,safety_policy_confirmed,rejection_reason,status")
     .eq("id", id)
     .eq("seller_id", seller.id)
     .single();
@@ -53,6 +53,8 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       : product.rejection_reason?.startsWith(REFUND_PREFIX)
         ? product.rejection_reason.slice(REFUND_PREFIX.length)
         : "",
+    copyrightConfirmed: Boolean(product.copyright_confirmed),
+    safetyPolicyConfirmed: Boolean(product.safety_policy_confirmed),
     previewImageUrl: product.preview_image_url ?? "",
     rejectionReason: product.status === "rejected" ? product.rejection_reason : null,
   };
@@ -61,7 +63,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     <>
       <h1 className="text-2xl font-bold">Edit product</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Update the details, upload a new file for scanning, then submit it for admin review again.
+        Saving updates this product only — it never creates a copy. Update the details, upload a new file for scanning, then submit it for admin review again.
       </p>
       <UploadWizard categories={categories} initialProduct={initialProduct} />
     </>

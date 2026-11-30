@@ -62,6 +62,8 @@ export const POST = route(async (req: NextRequest) => {
     license_type: body.licenseType,
     preview_image_url: body.previewImageUrl ?? null,
     refund_policy: body.refundPolicy,
+    copyright_confirmed: body.copyrightConfirmed,
+    safety_policy_confirmed: body.safetyPolicyConfirmed,
     status: "draft",
     // A retried details step invalidates any earlier file/scan, just like PATCH.
     file_id: null,

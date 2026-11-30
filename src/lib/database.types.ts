@@ -42,6 +42,8 @@ export interface Database {
           status: string;
           rejection_reason: string | null;
           refund_policy: string | null;
+          copyright_confirmed: boolean;
+          safety_policy_confirmed: boolean;
           preview_image_url: string | null;
           file_id: string | null;
           file_format: string | null;

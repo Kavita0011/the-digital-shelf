@@ -72,6 +72,8 @@ export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
     // Any metadata change still invalidates the old scan: the seller must
     // upload a new file before resubmitting.
     refund_policy: body.refundPolicy,
+    copyright_confirmed: body.copyrightConfirmed,
+    safety_policy_confirmed: body.safetyPolicyConfirmed,
     status: "draft",
     rejection_reason: null,
     file_id: null,
