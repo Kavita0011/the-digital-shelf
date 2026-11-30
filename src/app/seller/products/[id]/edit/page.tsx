@@ -21,7 +21,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   if (!seller) redirect("/seller/products");
   const { data: product } = await db
     .from("products")
-    .select("id,title,short_description,description,category_id,content_type,tags,price,currency,license_type,preview_image_url,rejection_reason,status")
+    .select("id,title,short_description,description,category_id,content_type,tags,price,currency,license_type,preview_image_url,refund_policy,rejection_reason,status")
     .eq("id", id)
     .eq("seller_id", seller.id)
     .single();
@@ -46,11 +46,13 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     price: Number(product.price ?? 0),
     currency: product.currency ?? "usd",
     licenseType: product.license_type as InitialProduct["licenseType"],
-    // Legacy drafts stored the policy in rejection_reason; use it only as a
-    // form default. Saving never writes it back to that column.
-    refundPolicy: product.rejection_reason?.startsWith(REFUND_PREFIX)
-      ? product.rejection_reason.slice(REFUND_PREFIX.length)
-      : "",
+    // The dedicated column is authoritative. Legacy drafts stored the policy
+    // in rejection_reason; use it only until the first save migrates it.
+    refundPolicy: String(product.refund_policy ?? "").trim()
+      ? product.refund_policy ?? ""
+      : product.rejection_reason?.startsWith(REFUND_PREFIX)
+        ? product.rejection_reason.slice(REFUND_PREFIX.length)
+        : "",
     previewImageUrl: product.preview_image_url ?? "",
     rejectionReason: product.status === "rejected" ? product.rejection_reason : null,
   };

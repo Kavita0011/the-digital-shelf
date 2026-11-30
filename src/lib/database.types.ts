@@ -41,6 +41,7 @@ export interface Database {
           currency: string;
           status: string;
           rejection_reason: string | null;
+          refund_policy: string | null;
           preview_image_url: string | null;
           file_id: string | null;
           file_format: string | null;

@@ -86,7 +86,7 @@ export default function AdminProducts() {
                   <ActionButton endpoint={`/api/admin/products/${id}/hide`} label="Hide" onDone={refresh} onError={onError} />
                 </>
               )}
-              {["hidden", "approved"].includes(status) && (
+              {["pending_review", "approved", "hidden", "rejected"].includes(status) && (
                 <ActionButton endpoint={`/api/admin/products/${id}/remove`} label="Remove" onDone={refresh} onError={onError} />
               )}
               {["hidden", "removed", "rejected"].includes(status) && (

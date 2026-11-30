@@ -24,6 +24,9 @@ export async function transitionProduct(
     .single();
   if (productError) throw productError;
   if (!product) throw new HttpError(404, "Product not found", "not_found");
+  if (["hidden", "removed"].includes(status) && ["uploading", "scanning"].includes(product.status)) {
+    throw new HttpError(409, "This product is still being scanned and cannot be moderated yet", "invalid_transition");
+  }
 
   const update: Record<string, unknown> = { status };
   if (status === "approved") {

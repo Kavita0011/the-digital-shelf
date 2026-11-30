@@ -68,9 +68,10 @@ export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
     currency: body.currency,
     license_type: body.licenseType,
     preview_image_url: body.previewImageUrl ?? null,
-    // Refund/support policy is validated but deliberately NOT stored as a
-    // rejection reason. Any metadata change invalidates the old scan: the
-    // seller must upload a new file before resubmitting.
+    // Refund/support policy is listing data and survives every metadata edit.
+    // Any metadata change still invalidates the old scan: the seller must
+    // upload a new file before resubmitting.
+    refund_policy: body.refundPolicy,
     status: "draft",
     rejection_reason: null,
     file_id: null,

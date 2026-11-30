@@ -64,6 +64,23 @@ test("editing patches the same product and refuses a title twin", () => {
   assert.match(edit, /file_id: null/);
 });
 
+test("refund policy survives repeated create and edit saves", () => {
+  const create = read("src/app/api/seller/products/route.ts");
+  const edit = read("src/app/api/seller/products/[id]/route.ts");
+  const editPage = read("src/app/seller/products/[id]/edit/page.tsx");
+
+  assert.match(create, /refund_policy: body\.refundPolicy/);
+  assert.doesNotMatch(create, /rejection_reason: `Refund\/support policy:/);
+
+  assert.match(edit, /refund_policy: body\.refundPolicy/);
+  assert.match(edit, /rejection_reason: null/);
+  assert.doesNotMatch(edit, /rejection_reason: `Refund\/support policy:/);
+
+  assert.match(editPage, /preview_image_url,refund_policy,rejection_reason,status/);
+  assert.match(editPage, /String\(product\.refund_policy \?\? ""\)\.trim\(\)/);
+  assert.match(editPage, /REFUND_PREFIX/);
+});
+
 test("seller dashboard exposes edit and delete controls", () => {
   const page = read("src/app/seller/products/page.tsx");
   const actions = read("src/components/seller-product-actions.tsx");

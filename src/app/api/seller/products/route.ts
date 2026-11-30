@@ -61,7 +61,7 @@ export const POST = route(async (req: NextRequest) => {
     currency: body.currency,
     license_type: body.licenseType,
     preview_image_url: body.previewImageUrl ?? null,
-    rejection_reason: `Refund/support policy: ${body.refundPolicy}`, // stored with draft; admin sees it
+    refund_policy: body.refundPolicy,
     status: "draft",
     // A retried details step invalidates any earlier file/scan, just like PATCH.
     file_id: null,
