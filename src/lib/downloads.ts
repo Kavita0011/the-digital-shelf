@@ -62,8 +62,8 @@ export async function issueDownloadUrl(
     targetType: "order", targetId: orderId,
     metadata: { productId: product.id }, ip, userAgent,
   });
-  // Return our gated URL; it validates the token and redirects to a fresh R2
-  // signed URL so the download token is truly single-use.
-  const url = `${process.env.NEXT_PUBLIC_APP_URL}/api/downloads/${token}`;
+  // Return an app-relative gated URL. This stays correct across local/dev/prod
+  // deployments and avoids depending on NEXT_PUBLIC_APP_URL for same-origin use.
+  const url = `/api/downloads/${token}`;
   return { url, expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), expiresInSeconds: ttl };
 }
