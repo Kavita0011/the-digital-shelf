@@ -25,3 +25,19 @@ test("every taxonomy category has a buyer-facing icon", () => {
   }
   assert.equal(categoryIcon("not-a-category"), "✨");
 });
+
+test("the refreshed buyer categories have icons and everyday terms", () => {
+  const categorySql = readFileSync(
+    join(process.cwd(), "supabase", "migrations", "0017_better_categories.sql"),
+    "utf8",
+  );
+  const insertBlock = categorySql.match(/insert into public\.categories[\s\S]*?on conflict \(slug\)/)?.[0] ?? "";
+  const slugs = [...insertBlock.matchAll(/^\s*\('[^']+',\s*'([a-z0-9-]+)'/gm)].map((match) => match[1]);
+  assert.equal(slugs.length, 13);
+  for (const slug of slugs) {
+    assert.notEqual(categoryIcon(slug), "✨", `Missing icon for category ${slug}`);
+  }
+  for (const slug of ["notes-study-guides", "templates-productivity", "ebooks-guides", "journals-trackers", "resumes-portfolios"]) {
+    assert.ok(slugs.includes(slug), `Missing buyer-facing category ${slug}`);
+  }
+});

@@ -20,12 +20,13 @@ const EXPECTED_MIGRATIONS = [
   "0014_product_draft_idempotency.sql",
   "0015_product_refund_policy.sql",
   "0016_product_confirmations.sql",
+  "0017_better_categories.sql",
 ];
 
 const combinedPath = join(process.cwd(), "supabase", "ALL_MIGRATIONS_COMBINED.sql");
 const migrationsDir = join(process.cwd(), "supabase", "migrations");
 
-test("all migrations 0001-0016 exist and are combined in numeric order", () => {
+test("all migrations 0001-0017 exist and are combined in numeric order", () => {
   const combined = readFileSync(combinedPath, "utf8");
   let previousIndex = -1;
 
@@ -116,4 +117,17 @@ test("combined migration file records seller copyright and safety confirmations"
   assert.match(combined, /safety_policy_confirmed boolean not null default false/);
   assert.match(combined, /comment on column public\.products\.copyright_confirmed/);
   assert.match(combined, /comment on column public\.products\.safety_policy_confirmed/);
+});
+
+test("combined migration file refreshes the buyer-facing category taxonomy", () => {
+  const combined = readFileSync(combinedPath, "utf8");
+  const migration = readFileSync(join(migrationsDir, "0017_better_categories.sql"), "utf8");
+  assert.ok(combined.includes(migration.trim()), "0017 must be appended verbatim");
+
+  for (const slug of ["notes-study-guides", "templates-productivity", "ebooks-guides", "journals-trackers", "resumes-portfolios"]) {
+    assert.ok(migration.includes(`'${slug}'`), `0017 must include ${slug}`);
+  }
+  assert.match(migration, /on conflict \(slug\) do update/);
+  assert.match(migration, /delete from public\.categories c/);
+  assert.match(migration, /not exists \(\s*select 1 from public\.products p where p\.category_id = c\.id\s*\)/);
 });
