@@ -17,6 +17,8 @@ test("product checkout is credit-only, with no Stripe or card path", () => {
   assert.match(source, /wallet\.balance < totalCredits/);
   assert.match(source, /HttpError\(\s*402/);
   assert.match(source, /redeem_credits/);
+  assert.match(source, /redirectUrl: "\/buyer\/purchases\?status=credits"/);
+  assert.doesNotMatch(source, /NEXT_PUBLIC_APP_URL/);
 });
 
 test("seller form and buyer pages display prices in credits", () => {

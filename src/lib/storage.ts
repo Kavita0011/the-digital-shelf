@@ -21,10 +21,20 @@ export async function presignUpload(path: string): Promise<string> {
   return data.signedUrl;
 }
 
+/**
+ * The stored object name already carries the real extension. Passing the
+ * literal "download" to Supabase makes browsers save an extensionless file,
+ * which then refuses to open as a PDF/EPUB. Keep the extension instead.
+ */
+export function downloadFilename(path: string): string {
+  const name = path.split("/").pop()?.trim();
+  return name && name !== "." && name !== ".." ? name : "download";
+}
+
 export async function presignDownload(path: string, ttlSeconds = 600): Promise<string> {
   const { data, error } = await getSupabaseAdmin()
     .storage.from(bucket())
-    .createSignedUrl(path, ttlSeconds, { download: "download" });
+    .createSignedUrl(path, ttlSeconds, { download: downloadFilename(path) });
   if (error) throw error;
   return data.signedUrl;
 }

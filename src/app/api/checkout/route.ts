@@ -5,7 +5,6 @@ import { assertCsrf } from "@/lib/csrf";
 import { requireUser, requestIp, HttpError } from "@/lib/auth";
 import { rateLimit, rateLimitByIp } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { getServerEnv } from "@/lib/env";
 import { allocate } from "@/lib/pricing";
 import { addCreditTransaction } from "@/lib/credits";
 
@@ -25,7 +24,6 @@ export const POST = route(async (req: NextRequest) => {
   await rateLimitByIp(requestIp(req), "checkout", 30, 10 * 60 * 1000);
   const body = schema.parse(await req.json());
   const db = getSupabaseAdmin();
-  const env = getServerEnv();
 
   // NEVER trust client prices: reload everything from the database.
   const productIds = body.items.map((i) => i.productId);
@@ -169,7 +167,9 @@ export const POST = route(async (req: NextRequest) => {
   }
 
   return ok({
-    redirectUrl: `${env.NEXT_PUBLIC_APP_URL}/buyer/purchases?status=credits`,
+    // App-relative so checkout lands on the same deployment even when the
+    // public app URL is missing or points at a local preview environment.
+    redirectUrl: "/buyer/purchases?status=credits",
     orders,
   });
 });
