@@ -35,7 +35,8 @@ test("seller form and buyer pages display prices in credits", () => {
   assert.match(sellerProducts, /\{Number\(p\.price\)\} credits/);
   assert.match(productCard, /price === 0 \? "Free" : `\$\{price\} credits`/);
   assert.match(productDetail, /Number\(product\.price\) === 0 \? "Free"/);
-  assert.match(cart, /Total: \{total\} credits/);
+  assert.match(cart, /total === 0 \? "Total: Free" : `Total: \$\{total\} credits`/);
+  assert.match(cart, /CheckoutButton productIds=\{productIds\} free=\{total === 0\}/);
 });
 
 test("cart is visible in desktop, mobile, buyer navigation and the dashboard", () => {

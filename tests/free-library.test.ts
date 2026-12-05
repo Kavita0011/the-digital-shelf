@@ -19,3 +19,16 @@ test("the free library lists approved zero-price products and is discoverable", 
   assert.ok(mobile.includes('{ href: "/free", label: "Free library" }'));
   assert.match(home, /href="\/free"/);
 });
+
+test("free products never ask the buyer to pay with credits", () => {
+  const productDetail = read("src/app/products/[slug]/page.tsx");
+  const buy = read("src/components/buy-button.tsx");
+  const checkout = read("src/components/checkout-button.tsx");
+  const cart = read("src/app/cart/page.tsx");
+
+  assert.match(productDetail, /<BuyButton productId=\{product\.id\} free=\{Number\(product\.price\) === 0\}/);
+  assert.match(productDetail, /No payment required/);
+  assert.match(buy, /free \? "Get for free" : "Buy with credits"/);
+  assert.match(checkout, /free \? "Get for free" : "Pay with credits"/);
+  assert.match(cart, /No credits needed for this order/);
+});

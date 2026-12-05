@@ -89,12 +89,14 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
           </ul>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-lg font-bold">Total: {total} credits</p>
+              <p className="text-lg font-bold">{total === 0 ? "Total: Free" : `Total: ${total} credits`}</p>
               <p className="mt-1 text-xs text-slate-500">
-                {balance} available · <Link className="text-brand-600 hover:underline" href="/buyer/credits">Buy credits</Link>
+                {total === 0
+                  ? "No credits needed for this order"
+                  : <>{balance} available · <Link className="text-brand-600 hover:underline" href="/buyer/credits">Buy credits</Link></>}
               </p>
             </div>
-            <CheckoutButton productIds={productIds} />
+            <CheckoutButton productIds={productIds} free={total === 0} />
           </div>
         </>
       )}

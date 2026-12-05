@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { apiFetch } from "@/lib/client-api";
 
-export function CheckoutButton({ productIds, couponCode }: { productIds: string[]; couponCode?: string }) {
+export function CheckoutButton({ productIds, couponCode, free = false }: { productIds: string[]; couponCode?: string; free?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -32,7 +32,7 @@ export function CheckoutButton({ productIds, couponCode }: { productIds: string[
   return (
     <div className="space-y-2">
       <button className="btn w-full sm:w-auto" disabled={busy || productIds.length === 0} aria-busy={busy} onClick={checkout}>
-        {busy ? "Processing…" : "Pay with credits"}
+        {busy ? "Processing…" : free ? "Get for free" : "Pay with credits"}
       </button>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </div>

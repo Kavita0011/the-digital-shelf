@@ -118,14 +118,18 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
                 </p>
               </div>
               <p className="text-right text-xs leading-5 text-slate-500">
-                1 credit = $0.01<br />Pay with credits at checkout
+                {Number(product.price) === 0
+                  ? <>No payment required<br />Free download after checkout</>
+                  : <>1 credit = $0.01<br />Pay with credits at checkout</>}
               </p>
             </div>
             <div className="mt-5 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-              <BuyButton productId={product.id} />
+              <BuyButton productId={product.id} free={Number(product.price) === 0} />
               <AddToCartButton productId={product.id} />
             </div>
-            <p className="mt-3 text-xs text-slate-500">Secure checkout · No card needed for products</p>
+            <p className="mt-3 text-xs text-slate-500">
+              {Number(product.price) === 0 ? "Free checkout · No card or credits needed" : "Secure checkout · No card needed for products"}
+            </p>
           </div>
 
           <div className="mt-9">
