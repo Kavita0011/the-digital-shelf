@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 const nav = [
   { href: "/products", label: "Browse" },
+  { href: "/free", label: "Free" },
   { href: "/categories", label: "Categories" },
   { href: "/cart", label: "Cart" },
   { href: "/sell", label: "Sell" },

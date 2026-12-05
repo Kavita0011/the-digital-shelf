@@ -113,7 +113,9 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Price</p>
-                <p className="mt-1 text-3xl font-bold text-ink">{Number(product.price)} credits</p>
+                <p className="mt-1 text-3xl font-bold text-ink">
+                  {Number(product.price) === 0 ? "Free" : `${Number(product.price)} credits`}
+                </p>
               </div>
               <p className="text-right text-xs leading-5 text-slate-500">
                 1 credit = $0.01<br />Pay with credits at checkout

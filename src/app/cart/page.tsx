@@ -81,7 +81,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
               <li className="flex items-center justify-between gap-4 p-4" key={productId}>
                 <Link className="font-medium hover:text-brand-600" href={`/products/${product!.slug}`}>{product!.title}</Link>
                 <div className="flex items-center gap-4">
-                  <span className="font-semibold">{Number(product!.price)} credits</span>
+                  <span className="font-semibold">{Number(product!.price) === 0 ? "Free" : `${Number(product!.price)} credits`}</span>
                   <RemoveFromCartButton productId={productId} />
                 </div>
               </li>

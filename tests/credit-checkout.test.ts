@@ -33,8 +33,8 @@ test("seller form and buyer pages display prices in credits", () => {
   assert.match(wizard, /Math\.max\(0, Math\.round\(Number\(fd\.get\("price"\)\)\)\)/);
   assert.doesNotMatch(wizard, /Number\(fd\.get\("price"\)\) \* 100/);
   assert.match(sellerProducts, /\{Number\(p\.price\)\} credits/);
-  assert.match(productCard, /\{Number\(product\.price\)\} credits/);
-  assert.match(productDetail, /\{Number\(product\.price\)\} credits/);
+  assert.match(productCard, /price === 0 \? "Free" : `\$\{price\} credits`/);
+  assert.match(productDetail, /Number\(product\.price\) === 0 \? "Free"/);
   assert.match(cart, /Total: \{total\} credits/);
 });
 

@@ -38,6 +38,7 @@ export function MobileNav() {
 
   const links = [
     { href: "/products", label: "Browse" },
+    { href: "/free", label: "Free library" },
     { href: "/categories", label: "Categories" },
     { href: "/cart", label: "Cart" },
     { href: "/sell", label: "Sell" },

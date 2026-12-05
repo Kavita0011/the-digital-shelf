@@ -31,6 +31,7 @@ export default async function Home() {
           .select("id,title,slug,short_description,price,currency,preview_image_url,content_type")
           .eq("status", "approved")
           .order("is_featured", { ascending: false })
+          .order("created_at", { ascending: false })
           .limit(8),
         db.from("categories").select(PUBLIC_CATEGORY_COLUMNS),
       ]);
@@ -68,8 +69,9 @@ export default async function Home() {
             <p className="mt-5 max-w-xl text-lg text-slate-600">
               Notes, templates, ebooks, planners and creative tools from vetted sellers. Every file is malware-scanned and admin-approved before it reaches the shelf.
             </p>
-            <div className="mt-8 flex gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link className="btn" href="/products">Browse the shelf</Link>
+              <Link className="btn-ghost" href="/free">Free library</Link>
               <Link className="btn-ghost" href="/categories">Shop by category</Link>
             </div>
           </div>
